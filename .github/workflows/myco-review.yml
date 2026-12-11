@@ -1,0 +1,29 @@
+name: Myco PR Review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+concurrency:
+  group: myco-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+  checks: write
+jobs:
+  review:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref != 'myco/setup-review-workflow' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'myco-review')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Myco review
+        uses: MycoIntelligence/myco-bundled-action@v2
+        env:
+          MYCO_CONTROL_PLANE_URL: ${{ secrets.MYCO_CONTROL_PLANE_URL || vars.MYCO_CONTROL_PLANE_URL || 'https://app.mycointelligence.com' }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || '' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || '' }}
+        with:
+          pr_link: ${{ github.event.pull_request.html_url }}
+          api_key: ${{ secrets.MYCO_LLM_KEY || secrets.MYCO_LLM_API_KEY || secrets.LLM_API_KEY || secrets.API_KEY || secrets.OPENAI_API_KEY || secrets.ANTHROPIC_API_KEY || secrets.GROQ_API_KEY || secrets.LITELLM_API_KEY || secrets.GROK_API_KEY || secrets.XAI_API_KEY }}
